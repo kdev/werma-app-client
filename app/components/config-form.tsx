@@ -8,10 +8,12 @@ import {
   type Draft,
   type GatusDraft,
   type SimulatorFailure,
+  type WebhookDraft,
 } from "~/lib/config-editor";
 import type { SignalTowerOptions } from "~/lib/signal-tower";
 import { NumberField, RestartNote, Section, rangeText } from "./form-parts";
 import { GatusFields, gatusProblems, sortThresholds } from "./gatus-fields";
+import { WebhookFields, webhookProblems } from "./webhook-fields";
 
 type Props = {
   config: ConfigView;
@@ -20,6 +22,8 @@ type Props = {
   pendingRestart: string[];
   // Only editable in config.yaml
   fileOnly: string[];
+  // Where other systems reach the werma-app-server, for the webhook URLs
+  webhookBaseUrl: string;
   busy: boolean;
   onSubmit: (draft: Draft) => void;
 };
@@ -29,6 +33,7 @@ export function ConfigForm({
   options,
   pendingRestart,
   fileOnly,
+  webhookBaseUrl,
   busy,
   onSubmit,
 }: Props) {
@@ -46,12 +51,17 @@ export function ConfigForm({
     });
   const editGatus = (change: (next: GatusDraft) => void) =>
     edit((next) => change(next.gatus));
+  const editWebhooks = (change: (next: WebhookDraft[]) => void) =>
+    edit((next) => change(next.webhooks));
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const sorted = { ...draft, gatus: sortThresholds(draft.gatus) };
     setDraft(sorted);
-    const list = sorted.gatusEnabled ? gatusProblems(sorted.gatus) : [];
+    const list = [
+      ...(sorted.gatusEnabled ? gatusProblems(sorted.gatus) : []),
+      ...webhookProblems(sorted.webhooks),
+    ];
     setFound(list);
     if (list.length === 0) onSubmit(sorted);
   }
@@ -196,6 +206,21 @@ export function ConfigForm({
             Aus. Beim Speichern wird der Abschnitt aus der config.yaml entfernt.
           </p>
         )}
+      </Section>
+
+      <Section
+        id="webhooks"
+        title="Webhooks"
+        description="Andere Systeme wie CI oder Monitoring schalten die Ampel per POST auf einen festen Zustand. Das zählt wie eine manuelle Änderung, Gatus pausiert danach."
+        note="Wer eine URL kennt, kann dieses Event auslösen. Behandle sie wie ein Passwort."
+      >
+        <WebhookFields
+          drafts={draft.webhooks}
+          colors={options.colors}
+          modes={options.modes}
+          baseUrl={webhookBaseUrl}
+          onChange={editWebhooks}
+        />
       </Section>
 
       <Section title="Server" description="Der werma-app-server selbst.">

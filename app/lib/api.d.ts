@@ -100,6 +100,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signal-tower/events/{name}/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Triggers a webhook event from config.yaml (webhooks.events)
+         * @description Switches the lamp to the state of the event, colors it leaves out are switched off. Counts as a manual change, so Gatus pauses for manualPauseMinutes.
+         */
+        post: operations["triggerEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -155,6 +175,7 @@ export interface components {
                 /** @description null if config.yaml has no "statusPages.gatus" section, Gatus control is off */
                 gatus: components["schemas"]["GatusConfigView"] | null;
             };
+            webhooks: components["schemas"]["WebhooksConfig"];
         };
         GatusConfigView: {
             pollIntervalSeconds: number;
@@ -186,6 +207,16 @@ export interface components {
         };
         /** @enum {string} */
         Mode: "off" | "on" | "blink" | "blink-alternate";
+        WebhooksConfig: {
+            /** @default [] */
+            events: components["schemas"]["WebhookEvent"][];
+        };
+        WebhookEvent: {
+            name: string;
+            /** @description Part of the webhook URL, anyone who knows it can trigger the event */
+            token: string;
+            state: components["schemas"]["LampState"];
+        };
         ConfigPut: {
             version: string;
             config: components["schemas"]["ConfigUpdate"];
@@ -219,6 +250,7 @@ export interface components {
                 /** @description null removes the section and turns Gatus control off */
                 gatus: components["schemas"]["GatusConfigUpdate"] | null;
             };
+            webhooks: components["schemas"]["WebhooksConfig"];
         };
         GatusConfigUpdate: {
             /** @default 30 */
@@ -560,6 +592,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GatusStatus"];
+                };
+            };
+        };
+    };
+    triggerEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalTowerState"];
+                };
+            };
+            /** @description Unknown event or wrong token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The device did not accept the command */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

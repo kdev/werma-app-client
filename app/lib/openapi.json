@@ -321,6 +321,66 @@
           "Gatus"
         ]
       }
+    },
+    "/signal-tower/events/{name}/{token}": {
+      "post": {
+        "description": "Switches the lamp to the state of the event, colors it leaves out are switched off. Counts as a manual change, so Gatus pauses for manualPauseMinutes.",
+        "operationId": "triggerEvent",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTowerState"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown event or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The device did not accept the command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Triggers a webhook event from config.yaml (webhooks.events)",
+        "tags": [
+          "Webhooks"
+        ]
+      }
     }
   },
   "info": {
@@ -532,12 +592,16 @@
               "gatus"
             ],
             "additionalProperties": false
+          },
+          "webhooks": {
+            "$ref": "#/components/schemas/WebhooksConfig"
           }
         },
         "required": [
           "server",
           "signalTower",
-          "statusPages"
+          "statusPages",
+          "webhooks"
         ],
         "additionalProperties": false
       },
@@ -679,6 +743,46 @@
           "blink-alternate"
         ]
       },
+      "WebhooksConfig": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookEvent"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "WebhookEvent": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          "token": {
+            "type": "string",
+            "description": "Part of the webhook URL, anyone who knows it can trigger the event"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LampState"
+          }
+        },
+        "required": [
+          "name",
+          "token",
+          "state"
+        ],
+        "additionalProperties": false
+      },
       "ConfigPut": {
         "type": "object",
         "properties": {
@@ -777,12 +881,16 @@
               "gatus"
             ],
             "additionalProperties": false
+          },
+          "webhooks": {
+            "$ref": "#/components/schemas/WebhooksConfig"
           }
         },
         "required": [
           "server",
           "signalTower",
-          "statusPages"
+          "statusPages",
+          "webhooks"
         ],
         "additionalProperties": false
       },

@@ -10,6 +10,7 @@ export type ConfigView = Schemas["ConfigView"];
 export type ConfigPut = Schemas["ConfigPut"];
 export type GatusConfigView = Schemas["GatusConfigView"];
 export type LampState = Schemas["LampState"];
+export type WebhookEvent = Schemas["WebhookEvent"];
 export type SimulatorFailure =
   ConfigView["signalTower"]["simulator"]["failure"];
 
@@ -19,6 +20,8 @@ const simulator = signalTower.simulator.properties;
 const gatus = schemas.GatusConfigUpdate.properties;
 const instance = schemas.GatusInstanceUpdate.properties;
 const header = schemas.GatusHeaderUpdate.properties;
+const webhooks = schemas.WebhooksConfig.properties;
+const webhookEvent = schemas.WebhookEvent.properties;
 
 // The limits of PUT /config, from the server's OpenAPI document.
 export const LIMITS = {
@@ -38,7 +41,12 @@ export const LIMITS = {
   urlLength: instance.url.maxLength,
   headerNameLength: header.name.maxLength,
   headerValueLength: header.value.maxLength,
+  webhookEvents: webhooks.events.maxItems,
+  eventNameLength: webhookEvent.name.maxLength,
 };
+
+// The server's rule for event names, part of the webhook URL.
+export const EVENT_NAME = new RegExp(webhookEvent.name.pattern);
 
 export const FAILURE_LABELS: Record<SimulatorFailure, string> = {
   none: "Keine",
@@ -81,6 +89,15 @@ export type ThresholdDraft = {
   state: LampState;
 };
 
+export type WebhookDraft = {
+  key: number;
+  // As loaded, to tell whether the URL is already in use (unsaved changes are not)
+  saved?: { name: string; token: string };
+  name: string;
+  token: string;
+  state: LampState;
+};
+
 export type GatusDraft = {
   pollIntervalSeconds: string;
   requestTimeoutSeconds: string;
@@ -106,11 +123,32 @@ export type Draft = {
   // Off removes the Gatus section. Its draft is kept, so switching back on loses nothing.
   gatusEnabled: boolean;
   gatus: GatusDraft;
+  webhooks: WebhookDraft[];
 };
 
 let nextKey = 0;
 // Keys for React lists (crypto.randomUUID needs HTTPS in the browser).
 export const newKey = () => ++nextKey;
+
+// 32 random bytes as base64url (43 characters), as the server expects for webhook tokens.
+// crypto.getRandomValues also works without HTTPS, unlike crypto.randomUUID.
+export function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+// A token like "${DEPLOY_TOKEN}" is read from the environment of the server.
+export const isEnvToken = (token: string) => /^\$\{\w+\}$/.test(token);
+
+export const emptyWebhook = (): WebhookDraft => ({
+  key: newKey(),
+  name: "",
+  token: newToken(),
+  state: { red: "on" },
+});
 
 export const emptyHeader = (): HeaderDraft => ({
   key: newKey(),
@@ -168,7 +206,12 @@ function toGatusDraft(config: GatusConfigView | null): GatusDraft {
   };
 }
 
-export function toDraft({ server, signalTower, statusPages }: ConfigView): Draft {
+export function toDraft({
+  server,
+  signalTower,
+  statusPages,
+  webhooks,
+}: ConfigView): Draft {
   const { simulator } = signalTower;
   return {
     server: { port: String(server.port) },
@@ -184,6 +227,13 @@ export function toDraft({ server, signalTower, statusPages }: ConfigView): Draft
     },
     gatusEnabled: statusPages.gatus !== null,
     gatus: toGatusDraft(statusPages.gatus),
+    webhooks: webhooks.events.map(({ name, token, state }) => ({
+      key: newKey(),
+      saved: { name, token },
+      name,
+      token,
+      state,
+    })),
   };
 }
 
@@ -257,6 +307,13 @@ export function toPut(version: string, draft: Draft): ConfigPut {
       statusPages: {
         gatus: draft.gatusEnabled ? toGatusUpdate(draft.gatus) : null,
       },
+      webhooks: {
+        events: draft.webhooks.map(({ name, token, state }) => ({
+          name: name.trim(),
+          token,
+          state: compactState(state),
+        })),
+      },
     },
   };
 }
@@ -286,11 +343,14 @@ const FIELD_LABELS: Record<string, string> = {
   minPercent: "Ab %",
   state: "Lampen",
   onError: "Bei Fehler",
+  webhooks: "Webhooks",
+  token: "Token",
 };
 const LIST_LABELS: Record<string, string> = {
   instances: "Instanz",
   headers: "Header",
   thresholds: "Schwelle",
+  events: "Event",
 };
 // Only structure, no meaning for the user.
 const SKIPPED = new Set(["config", "statusPages"]);

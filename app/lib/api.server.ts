@@ -9,6 +9,13 @@ const API_URL = (process.env.API_URL ?? "http://localhost:3000").replace(
 
 export const api = createClient<paths>({ baseUrl: API_URL });
 
+// Where other systems reach the server, for the webhook URLs on the settings page. API_URL is
+// often an address only this client can use, e.g. http://server:3000 in Docker.
+export const PUBLIC_API_URL = (process.env.PUBLIC_API_URL ?? API_URL).replace(
+  /\/$/,
+  "",
+);
+
 // An error answer of the server, with its status code and all messages.
 export class ApiError extends Error {
   constructor(

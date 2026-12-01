@@ -8,7 +8,7 @@ import {
 } from "react-router";
 import type { Route } from "./+types/settings";
 import { ConfigForm } from "~/components/config-form";
-import { ApiError } from "~/lib/api.server";
+import { ApiError, PUBLIC_API_URL } from "~/lib/api.server";
 import {
   describeError,
   settingLabel,
@@ -39,7 +39,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       getConfig(token),
       getOptions(),
     ]);
-    return { current, options, error: null };
+    return { current, options, webhookBaseUrl: PUBLIC_API_URL, error: null };
   } catch (error) {
     // Expired, or the server was restarted: log in again.
     if (error instanceof ApiError && error.status === 401) {
@@ -48,6 +48,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     return {
       current: null,
       options: null,
+      webhookBaseUrl: PUBLIC_API_URL,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -101,7 +102,7 @@ export function shouldRevalidate({
 export default function Settings({ loaderData }: Route.ComponentProps) {
   const fetcher = useFetcher<typeof action>();
   const revalidator = useRevalidator();
-  const { current, options, error } = loaderData;
+  const { current, options, webhookBaseUrl, error } = loaderData;
   const version = current?.version ?? null;
   // Errors belong to the form they came from, not to a reloaded one.
   const [submittedVersion, setSubmittedVersion] = useState<string | null>(null);
@@ -182,6 +183,7 @@ export default function Settings({ loaderData }: Route.ComponentProps) {
           options={options}
           pendingRestart={pendingRestart}
           fileOnly={current.fileOnly}
+          webhookBaseUrl={webhookBaseUrl}
           busy={fetcher.state !== "idle"}
           onSubmit={(draft) => {
             setSubmittedVersion(current.version);
