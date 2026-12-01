@@ -12,6 +12,19 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/inter/opsz-italic.css";
 import "./app.css";
 
+// Security headers on every response, incl. data requests and resource routes.
+export const middleware: Route.MiddlewareFunction[] = [
+  async (_, next) => {
+    const response = await next();
+    if (response instanceof Response) {
+      response.headers.set("X-Frame-Options", "DENY"); // no clickjacking via iframes
+      response.headers.set("X-Content-Type-Options", "nosniff");
+      response.headers.set("Referrer-Policy", "same-origin");
+    }
+    return response;
+  },
+];
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de">
