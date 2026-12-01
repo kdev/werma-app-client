@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gatus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -63,6 +79,24 @@ export interface components {
         };
         /** @enum {string} */
         Color: "red" | "yellow" | "green";
+        GatusStatus: {
+            /** @description false if no config.yaml was found */
+            enabled: boolean;
+            /** Format: date-time */
+            lastCheck: string | null;
+            up: number;
+            total: number;
+            /** @description null if no monitor has a result */
+            percent: number | null;
+            /** @description minPercent of the matching threshold, or "error" for onError */
+            matched: (number | "error") | null;
+            errors: string[];
+            /**
+             * Format: date-time
+             * @description Gatus does not switch the lamp until then, after a manual change
+             */
+            pausedUntil: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -166,6 +200,26 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["SignalTowerState"];
+                };
+            };
+        };
+    };
+    getStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result of the last status check and whether a manual change pauses it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatusStatus"];
                 };
             };
         };
