@@ -1,32 +1,11 @@
-import createClient from "openapi-fetch";
-import type { paths } from "./api";
+import { api, unwrap } from "./api.server";
 import {
   isMode,
   type Changes,
-  type ErrorResponse,
   type GatusStatus,
   type SignalTowerOptions,
   type SignalTowerState,
 } from "./signal-tower";
-
-const API_URL = (process.env.API_URL ?? "http://localhost:3000").replace(
-  /\/$/,
-  "",
-);
-
-const api = createClient<paths>({ baseUrl: API_URL });
-
-type Result<T> = { data?: T; error?: ErrorResponse; response: Response };
-
-// Returns the data or throws with the server's message (Nest error body).
-function unwrap<T>({ data, error, response }: Result<T>): T {
-  if (data !== undefined) return data;
-  // Optional chaining: a proxy in between may answer with a non-JSON body.
-  const message = error?.message;
-  if (typeof message === "string") throw new Error(message);
-  if (Array.isArray(message)) throw new Error(message.join(", "));
-  throw new Error(`${response.status} ${response.statusText}`);
-}
 
 export async function getState(): Promise<SignalTowerState> {
   return unwrap(await api.GET("/signal-tower"));

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
+  Link,
   useFetcher,
   useRevalidator,
   type ShouldRevalidateFunctionArgs,
@@ -11,7 +12,6 @@ import {
   isMode,
   type Color,
   type GatusStatus,
-  type Mode,
   type SignalTowerState,
 } from "~/lib/signal-tower";
 import {
@@ -21,6 +21,7 @@ import {
   getState,
   update,
 } from "~/lib/signal-tower.server";
+import { lampClass } from "~/lib/lamp";
 import { useGatusStatus } from "~/lib/use-gatus-status";
 import {
   useSignalTowerEvents,
@@ -80,20 +81,6 @@ const CONNECTION: Record<Connection, { label: string; status: string }> = {
   connecting: { label: "Verbinde …", status: "status-warning" },
   offline: { label: "Getrennt", status: "status-error" },
 };
-
-const LAMP_COLORS: Record<Color, string> = {
-  red: "bg-red-500",
-  yellow: "bg-amber-400",
-  green: "bg-green-500",
-};
-
-function lampClass(color: Color, mode: Mode) {
-  if (mode === "off") return "bg-white/10";
-  const base = LAMP_COLORS[color];
-  if (mode === "blink") return `${base} blink`;
-  if (mode === "blink-alternate") return `${base} blink-alternate`;
-  return base;
-}
 
 function Tower({
   state,
@@ -163,49 +150,56 @@ function StatusPages({
     status;
 
   return (
-    <section className="mb-8 flex items-center gap-4 rounded-box border border-base-300 p-4">
-      <div
-        role="img"
-        aria-label={lampDescription(state, colors)}
-        className="flex shrink-0 flex-col gap-1 rounded-full bg-neutral p-1.5"
-      >
-        {colors.map((color) => (
-          <span
-            key={color}
-            className={`size-3 rounded-full ${lampClass(color, state?.[color] ?? "off")}`}
-          />
-        ))}
-      </div>
+    <section className="card card-border mb-8">
+      <div className="card-body flex-row items-center gap-4 p-4">
+        <div
+          role="img"
+          aria-label={lampDescription(state, colors)}
+          className="flex shrink-0 flex-col gap-1 rounded-full bg-neutral p-1.5"
+        >
+          {colors.map((color) => (
+            <span
+              key={color}
+              className={`size-3 rounded-full ${lampClass(color, state?.[color] ?? "off")}`}
+            />
+          ))}
+        </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 className="font-medium">Statusseiten</h2>
-          {lastCheck && (
-            <span className="text-xs text-base-content/60">
-              geprüft <Time iso={lastCheck} style="medium" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="font-medium">Statusseiten</h2>
+            <span className="flex items-baseline gap-3 text-xs text-base-content/60">
+              {lastCheck && (
+                <span>
+                  geprüft <Time iso={lastCheck} style="medium" />
+                </span>
+              )}
+              <Link to="/settings#statusseiten" className="link link-hover">
+                Bearbeiten
+              </Link>
+            </span>
+          </div>
+
+          {matched === null ? (
+            <p className="text-base-content/60">Noch nicht geprüft</p>
+          ) : matched === "error" ? (
+            <p className="text-error">
+              Nicht erreichbar: {errors.join(", ")}
+            </p>
+          ) : (
+            <p className="text-base-content/70">
+              {up} von {total} Diensten erreichbar (
+              {percentFormat.format(percent ?? 0)} %) · Schwelle ab {matched} %
+            </p>
+          )}
+
+          {pausedUntil && (
+            <span className="badge badge-sm badge-soft badge-warning">
+              Manuell geändert, Automatik pausiert bis
+              <Time iso={pausedUntil} style="short" />
             </span>
           )}
         </div>
-
-        {matched === null ? (
-          <p className="text-base-content/60">Noch nicht geprüft</p>
-        ) : matched === "error" ? (
-          <p className="text-error">
-            Nicht erreichbar: {errors.join(", ")}
-          </p>
-        ) : (
-          <p className="text-base-content/70">
-            {up} von {total} Diensten erreichbar (
-            {percentFormat.format(percent ?? 0)} %) · Schwelle ab {matched} %
-          </p>
-        )}
-
-        {pausedUntil && (
-          <span className="badge badge-sm badge-soft badge-warning">
-            Manuell geändert, Automatik pausiert bis
-            <Time iso={pausedUntil} style="short" />
-          </span>
-        )}
       </div>
     </section>
   );
@@ -254,10 +248,21 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <span className={`status status-lg ${connection.status}`} />
             {connection.label}
           </span>
+          <Link to="/settings" className="btn btn-ghost btn-sm">
+            Einstellungen
+          </Link>
         </div>
       </header>
 
       {gatus?.enabled && <StatusPages status={gatus} colors={colors} />}
+      {gatus && !gatus.enabled && (
+        <p className="mb-8 text-sm text-base-content/60">
+          Keine Statusseiten eingerichtet.{" "}
+          <Link to="/settings#statusseiten" className="link">
+            Einrichten
+          </Link>
+        </p>
+      )}
 
       {error && (
         <div role="alert" className="alert alert-error alert-soft mb-6">
