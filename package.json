@@ -8,7 +8,7 @@
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
-    "gen:api": "openapi-typescript ${WERMA_API_URL:-http://localhost:3000}/openapi.json -o app/lib/api.d.ts"
+    "gen:api": "node scripts/fetch-openapi.mjs && openapi-typescript app/lib/openapi.json -o app/lib/api.d.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

@@ -1,0 +1,1057 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "operationId": "login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Locked for a while after too many wrong passwords",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "config.yaml has no admin.passwordHash",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/config": {
+      "get": {
+        "operationId": "getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "config.yaml without the file-only settings and without header values.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Config"
+        ]
+      },
+      "put": {
+        "operationId": "saveConfig",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved to config.yaml. Used right away, except the settings listed in pendingRestart.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "config.yaml was changed since `version` was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Config"
+        ]
+      }
+    },
+    "/signal-tower": {
+      "get": {
+        "operationId": "getState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTowerState"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SignalTower"
+        ]
+      },
+      "post": {
+        "operationId": "update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Changes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTowerState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The device did not accept the command",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SignalTower"
+        ]
+      },
+      "options": {
+        "operationId": "getOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTowerOptions"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SignalTower"
+        ]
+      }
+    },
+    "/signal-tower/events": {
+      "get": {
+        "operationId": "events",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sends the state on connect and on every change; each `data` is the full state as JSON.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalTowerState"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "SignalTower"
+        ]
+      }
+    },
+    "/gatus": {
+      "get": {
+        "operationId": "getStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Result of the last status check and whether a manual change pauses it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatusStatus"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Gatus"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "werma-app-server",
+    "description": "Controls a WERMA signal tower over a serial port.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Token from POST /auth/login"
+      }
+    },
+    "schemas": {
+      "Login": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Send as \"Authorization: Bearer <token>\""
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ConfigResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Send it back with PUT, it changes with every edit of config.yaml"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConfigView"
+          },
+          "fileOnly": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Settings only editable in config.yaml itself. This API never sends or accepts them."
+          },
+          "pendingRestart": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Saved settings the server only uses after a restart, e.g. \"server.port\""
+          }
+        },
+        "required": [
+          "version",
+          "config",
+          "fileOnly",
+          "pendingRestart"
+        ],
+        "additionalProperties": false
+      },
+      "ConfigView": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "object",
+            "properties": {
+              "port": {
+                "default": 3000,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              }
+            },
+            "required": [
+              "port"
+            ],
+            "additionalProperties": false
+          },
+          "signalTower": {
+            "type": "object",
+            "properties": {
+              "serialPort": {
+                "default": "COM5",
+                "type": "string",
+                "minLength": 1
+              },
+              "pollIntervalSeconds": {
+                "default": 5,
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "simulator": {
+                "type": "object",
+                "properties": {
+                  "failure": {
+                    "default": "none",
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "timeout",
+                      "error"
+                    ]
+                  },
+                  "failureRate": {
+                    "default": 1,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "latencyMs": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "echo": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "failure",
+                  "failureRate",
+                  "latencyMs",
+                  "echo"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "serialPort",
+              "pollIntervalSeconds",
+              "simulator"
+            ],
+            "additionalProperties": false
+          },
+          "statusPages": {
+            "type": "object",
+            "properties": {
+              "gatus": {
+                "nullable": true,
+                "description": "null if config.yaml has no \"statusPages.gatus\" section, Gatus control is off",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GatusConfigView"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gatus"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "server",
+          "signalTower",
+          "statusPages"
+        ],
+        "additionalProperties": false
+      },
+      "GatusConfigView": {
+        "type": "object",
+        "properties": {
+          "pollIntervalSeconds": {
+            "type": "number"
+          },
+          "requestTimeoutSeconds": {
+            "type": "number"
+          },
+          "manualPauseMinutes": {
+            "type": "number"
+          },
+          "instances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "headers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GatusStoredHeader"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "url",
+                "headers"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "thresholds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Threshold"
+            }
+          },
+          "onError": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "$ref": "#/components/schemas/LampState"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "pollIntervalSeconds",
+          "requestTimeoutSeconds",
+          "manualPauseMinutes",
+          "instances",
+          "thresholds",
+          "onError"
+        ],
+        "additionalProperties": false
+      },
+      "GatusStoredHeader": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fromEnv": {
+            "type": "boolean",
+            "description": "The stored value uses a ${VAR} from the environment"
+          }
+        },
+        "required": [
+          "name",
+          "fromEnv"
+        ],
+        "additionalProperties": false
+      },
+      "Threshold": {
+        "type": "object",
+        "properties": {
+          "minPercent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "state": {
+            "$ref": "#/components/schemas/LampState"
+          }
+        },
+        "required": [
+          "minPercent",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "LampState": {
+        "type": "object",
+        "properties": {
+          "red": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          },
+          "yellow": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          },
+          "green": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "off",
+          "on",
+          "blink",
+          "blink-alternate"
+        ]
+      },
+      "ConfigPut": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "config": {
+            "$ref": "#/components/schemas/ConfigUpdate"
+          }
+        },
+        "required": [
+          "version",
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "ConfigUpdate": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "object",
+            "properties": {
+              "port": {
+                "default": 3000,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535
+              }
+            },
+            "additionalProperties": false
+          },
+          "signalTower": {
+            "type": "object",
+            "properties": {
+              "serialPort": {
+                "default": "COM5",
+                "type": "string",
+                "minLength": 1
+              },
+              "pollIntervalSeconds": {
+                "default": 5,
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "simulator": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "failure": {
+                    "default": "none",
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "timeout",
+                      "error"
+                    ]
+                  },
+                  "failureRate": {
+                    "default": 1,
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "latencyMs": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "echo": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "statusPages": {
+            "type": "object",
+            "properties": {
+              "gatus": {
+                "nullable": true,
+                "description": "null removes the section and turns Gatus control off",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/GatusConfigUpdate"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gatus"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "server",
+          "signalTower",
+          "statusPages"
+        ],
+        "additionalProperties": false
+      },
+      "GatusConfigUpdate": {
+        "type": "object",
+        "properties": {
+          "pollIntervalSeconds": {
+            "default": 30,
+            "type": "number",
+            "minimum": 5,
+            "maximum": 3600
+          },
+          "requestTimeoutSeconds": {
+            "default": 5,
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 60
+          },
+          "manualPauseMinutes": {
+            "default": 10,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "instances": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatusInstanceUpdate"
+            }
+          },
+          "thresholds": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Threshold"
+            }
+          },
+          "onError": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "$ref": "#/components/schemas/LampState"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "instances",
+          "thresholds",
+          "onError"
+        ],
+        "additionalProperties": false
+      },
+      "GatusInstanceUpdate": {
+        "type": "object",
+        "properties": {
+          "previousName": {
+            "description": "Name the instance had in GET, to keep its stored header values after a rename",
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "format": "uri"
+          },
+          "headers": {
+            "default": [],
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatusHeaderUpdate"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "GatusHeaderUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "value": {
+            "description": "Leave out to keep the stored value. Only possible while the URL stays on the same server.",
+            "type": "string",
+            "maxLength": 4000,
+            "pattern": "^[^\\x00-\\x08\\x0a-\\x1f\\x7f]*$"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "SignalTowerState": {
+        "type": "object",
+        "properties": {
+          "red": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "yellow": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "green": {
+            "$ref": "#/components/schemas/Mode"
+          }
+        },
+        "required": [
+          "red",
+          "yellow",
+          "green"
+        ],
+        "additionalProperties": false
+      },
+      "Changes": {
+        "type": "object",
+        "properties": {
+          "red": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          },
+          "yellow": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          },
+          "green": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignalTowerOptions": {
+        "type": "object",
+        "properties": {
+          "colors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Color"
+            }
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Mode"
+            }
+          }
+        },
+        "required": [
+          "colors",
+          "modes"
+        ],
+        "additionalProperties": false
+      },
+      "Color": {
+        "type": "string",
+        "enum": [
+          "red",
+          "yellow",
+          "green"
+        ]
+      },
+      "GatusStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "false if no config.yaml was found"
+          },
+          "lastCheck": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "up": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "percent": {
+            "nullable": true,
+            "description": "null if no monitor has a result",
+            "type": "number"
+          },
+          "matched": {
+            "nullable": true,
+            "description": "minPercent of the matching threshold, or \"error\" for onError",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              }
+            ]
+          },
+          "state": {
+            "nullable": true,
+            "description": "Lamp state from the config for the matched rule or onError, null before the first check",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SignalTowerState"
+              }
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pausedUntil": {
+            "nullable": true,
+            "description": "Gatus does not switch the lamp until then, after a manual change",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "enabled",
+          "lastCheck",
+          "up",
+          "total",
+          "percent",
+          "matched",
+          "state",
+          "errors",
+          "pausedUntil"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

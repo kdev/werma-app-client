@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getConfig"];
+        put: operations["saveConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/signal-tower": {
         parameters: {
             query?: never;
@@ -56,22 +104,158 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SignalTowerState: {
-            red: components["schemas"]["Mode"];
-            yellow: components["schemas"]["Mode"];
-            green: components["schemas"]["Mode"];
+        Login: {
+            password: string;
         };
-        /** @enum {string} */
-        Mode: "off" | "on" | "blink" | "blink-alternate";
-        Changes: {
-            red?: components["schemas"]["Mode"];
-            yellow?: components["schemas"]["Mode"];
-            green?: components["schemas"]["Mode"];
+        Session: {
+            /** @description Send as "Authorization: Bearer <token>" */
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         ErrorResponse: {
             statusCode: number;
             message: string | string[];
             error?: string;
+        };
+        ConfigResponse: {
+            /** @description Send it back with PUT, it changes with every edit of config.yaml */
+            version: string;
+            config: components["schemas"]["ConfigView"];
+            /** @description Settings only editable in config.yaml itself. This API never sends or accepts them. */
+            fileOnly: string[];
+            /** @description Saved settings the server only uses after a restart, e.g. "server.port" */
+            pendingRestart: string[];
+        };
+        ConfigView: {
+            server: {
+                /** @default 3000 */
+                port: number;
+            };
+            signalTower: {
+                /** @default COM5 */
+                serialPort: string;
+                /** @default 5 */
+                pollIntervalSeconds: number;
+                simulator: {
+                    /**
+                     * @default none
+                     * @enum {string}
+                     */
+                    failure: "none" | "timeout" | "error";
+                    /** @default 1 */
+                    failureRate: number;
+                    /** @default 0 */
+                    latencyMs: number;
+                    /** @default false */
+                    echo: boolean;
+                };
+            };
+            statusPages: {
+                /** @description null if config.yaml has no "statusPages.gatus" section, Gatus control is off */
+                gatus: components["schemas"]["GatusConfigView"] | null;
+            };
+        };
+        GatusConfigView: {
+            pollIntervalSeconds: number;
+            requestTimeoutSeconds: number;
+            manualPauseMinutes: number;
+            instances: {
+                name: string;
+                url: string;
+                headers: components["schemas"]["GatusStoredHeader"][];
+            }[];
+            thresholds: components["schemas"]["Threshold"][];
+            onError: {
+                state: components["schemas"]["LampState"];
+            };
+        };
+        GatusStoredHeader: {
+            name: string;
+            /** @description The stored value uses a ${VAR} from the environment */
+            fromEnv: boolean;
+        };
+        Threshold: {
+            minPercent: number;
+            state: components["schemas"]["LampState"];
+        };
+        LampState: {
+            red?: components["schemas"]["Mode"];
+            yellow?: components["schemas"]["Mode"];
+            green?: components["schemas"]["Mode"];
+        };
+        /** @enum {string} */
+        Mode: "off" | "on" | "blink" | "blink-alternate";
+        ConfigPut: {
+            version: string;
+            config: components["schemas"]["ConfigUpdate"];
+        };
+        ConfigUpdate: {
+            server: {
+                /** @default 3000 */
+                port: number;
+            };
+            signalTower: {
+                /** @default COM5 */
+                serialPort: string;
+                /** @default 5 */
+                pollIntervalSeconds: number;
+                /** @default {} */
+                simulator: {
+                    /**
+                     * @default none
+                     * @enum {string}
+                     */
+                    failure: "none" | "timeout" | "error";
+                    /** @default 1 */
+                    failureRate: number;
+                    /** @default 0 */
+                    latencyMs: number;
+                    /** @default false */
+                    echo: boolean;
+                };
+            };
+            statusPages: {
+                /** @description null removes the section and turns Gatus control off */
+                gatus: components["schemas"]["GatusConfigUpdate"] | null;
+            };
+        };
+        GatusConfigUpdate: {
+            /** @default 30 */
+            pollIntervalSeconds: number;
+            /** @default 5 */
+            requestTimeoutSeconds: number;
+            /** @default 10 */
+            manualPauseMinutes: number;
+            instances: components["schemas"]["GatusInstanceUpdate"][];
+            thresholds: components["schemas"]["Threshold"][];
+            onError: {
+                state: components["schemas"]["LampState"];
+            };
+        };
+        GatusInstanceUpdate: {
+            /** @description Name the instance had in GET, to keep its stored header values after a rename */
+            previousName?: string;
+            name: string;
+            /** Format: uri */
+            url: string;
+            /** @default [] */
+            headers: components["schemas"]["GatusHeaderUpdate"][];
+        };
+        GatusHeaderUpdate: {
+            name: string;
+            /** @description Leave out to keep the stored value. Only possible while the URL stays on the same server. */
+            value?: string;
+        };
+        SignalTowerState: {
+            red: components["schemas"]["Mode"];
+            yellow: components["schemas"]["Mode"];
+            green: components["schemas"]["Mode"];
+        };
+        Changes: {
+            red?: components["schemas"]["Mode"];
+            yellow?: components["schemas"]["Mode"];
+            green?: components["schemas"]["Mode"];
         };
         SignalTowerOptions: {
             colors: components["schemas"]["Color"][];
@@ -108,6 +292,160 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Login"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Wrong password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Locked for a while after too many wrong passwords */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description config.yaml has no admin.passwordHash */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description config.yaml without the file-only settings and without header values. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigResponse"];
+                };
+            };
+            /** @description Login required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saveConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigPut"];
+            };
+        };
+        responses: {
+            /** @description Saved to config.yaml. Used right away, except the settings listed in pendingRestart. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Login required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description config.yaml was changed since `version` was read */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getState: {
         parameters: {
             query?: never;
