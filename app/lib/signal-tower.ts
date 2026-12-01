@@ -8,6 +8,7 @@ export type Mode = Schemas["Mode"];
 export type SignalTowerState = Schemas["SignalTowerState"];
 export type Changes = Schemas["Changes"];
 export type SignalTowerOptions = Schemas["SignalTowerOptions"];
+export type GatusStatus = Schemas["GatusStatus"];
 
 // A new color or mode on the server is a type error here after `pnpm gen:api`.
 export const COLOR_LABELS: Record<Color, string> = {

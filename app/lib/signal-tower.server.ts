@@ -4,6 +4,7 @@ import {
   isMode,
   type Changes,
   type ErrorResponse,
+  type GatusStatus,
   type SignalTowerOptions,
   type SignalTowerState,
 } from "./signal-tower";
@@ -33,6 +34,11 @@ export async function getState(): Promise<SignalTowerState> {
 
 export async function getOptions(): Promise<SignalTowerOptions> {
   return unwrap(await api.OPTIONS("/signal-tower"));
+}
+
+// Result of the last status page check, incl. the lamp state from the config.
+export async function getGatusStatus(): Promise<GatusStatus> {
+  return unwrap(await api.GET("/gatus"));
 }
 
 export async function update(changes: Changes): Promise<SignalTowerState> {

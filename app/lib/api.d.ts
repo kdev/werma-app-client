@@ -90,6 +90,8 @@ export interface components {
             percent: number | null;
             /** @description minPercent of the matching threshold, or "error" for onError */
             matched: (number | "error") | null;
+            /** @description Lamp state from the config for the matched rule or onError, null before the first check */
+            state: components["schemas"]["SignalTowerState"] | null;
             errors: string[];
             /**
              * Format: date-time

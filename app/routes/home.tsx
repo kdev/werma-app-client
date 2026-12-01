@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   useFetcher,
   useRevalidator,
@@ -10,15 +10,18 @@ import {
   MODE_LABELS,
   isMode,
   type Color,
+  type GatusStatus,
   type Mode,
   type SignalTowerState,
 } from "~/lib/signal-tower";
 import {
   changesFromForm,
+  getGatusStatus,
   getOptions,
   getState,
   update,
 } from "~/lib/signal-tower.server";
+import { useGatusStatus } from "~/lib/use-gatus-status";
 import {
   useSignalTowerEvents,
   type Connection,
@@ -34,10 +37,20 @@ function errorMessage(error: unknown) {
 
 export async function loader() {
   try {
-    const [state, options] = await Promise.all([getState(), getOptions()]);
-    return { state, options, error: null };
+    const [state, options, gatus] = await Promise.all([
+      getState(),
+      getOptions(),
+      // Optional: the lamp works without the status page check.
+      getGatusStatus().catch(() => null),
+    ]);
+    return { state, options, gatus, error: null };
   } catch (error) {
-    return { state: null, options: null, error: errorMessage(error) };
+    return {
+      state: null,
+      options: null,
+      gatus: null,
+      error: errorMessage(error),
+    };
   }
 }
 
@@ -90,7 +103,7 @@ function Tower({
   colors: Color[];
 }) {
   return (
-    <div className="blink-clock flex w-fit flex-col gap-2 rounded-box bg-neutral p-3">
+    <div className="flex w-fit flex-col gap-2 rounded-box bg-neutral p-3">
       {colors.map((color) => (
         <div
           key={color}
@@ -101,9 +114,107 @@ function Tower({
   );
 }
 
+const percentFormat = new Intl.NumberFormat("de-DE", {
+  maximumFractionDigits: 1,
+});
+const timeFormats = {
+  short: new Intl.DateTimeFormat("de-DE", { timeStyle: "short" }),
+  medium: new Intl.DateTimeFormat("de-DE", { timeStyle: "medium" }),
+};
+
+// false on the server and during hydration, true afterwards.
+const subscribeNoop = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+}
+
+// Rendered in the browser only, so the time zone is the viewer's, not the server's.
+function Time({ iso, style }: { iso: string; style: "short" | "medium" }) {
+  const hydrated = useHydrated();
+  return (
+    <time dateTime={iso}>
+      {hydrated && timeFormats[style].format(new Date(iso))}
+    </time>
+  );
+}
+
+function lampDescription(state: SignalTowerState | null, colors: Color[]) {
+  const lit = colors.filter((color) => state && state[color] !== "off");
+  if (!state || lit.length === 0) return "Ampel laut Config: alle aus";
+  const parts = lit.map(
+    (color) => `${COLOR_LABELS[color]} ${MODE_LABELS[state[color]]}`,
+  );
+  return `Ampel laut Config: ${parts.join(", ")}`;
+}
+
+// Result of the status page check, with the lamps the config asks for.
+function StatusPages({
+  status,
+  colors,
+}: {
+  status: GatusStatus;
+  colors: Color[];
+}) {
+  const { state, matched, percent, up, total, errors, lastCheck, pausedUntil } =
+    status;
+
+  return (
+    <section className="mb-8 flex items-center gap-4 rounded-box border border-base-300 p-4">
+      <div
+        role="img"
+        aria-label={lampDescription(state, colors)}
+        className="flex shrink-0 flex-col gap-1 rounded-full bg-neutral p-1.5"
+      >
+        {colors.map((color) => (
+          <span
+            key={color}
+            className={`size-3 rounded-full ${lampClass(color, state?.[color] ?? "off")}`}
+          />
+        ))}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="font-medium">Statusseiten</h2>
+          {lastCheck && (
+            <span className="text-xs text-base-content/60">
+              geprüft <Time iso={lastCheck} style="medium" />
+            </span>
+          )}
+        </div>
+
+        {matched === null ? (
+          <p className="text-base-content/60">Noch nicht geprüft</p>
+        ) : matched === "error" ? (
+          <p className="text-error">
+            Nicht erreichbar: {errors.join(", ")}
+          </p>
+        ) : (
+          <p className="text-base-content/70">
+            {up} von {total} Diensten erreichbar (
+            {percentFormat.format(percent ?? 0)} %) · Schwelle ab {matched} %
+          </p>
+        )}
+
+        {pausedUntil && (
+          <span className="badge badge-sm badge-soft badge-warning">
+            Manuell geändert, Automatik pausiert bis
+            <Time iso={pausedUntil} style="short" />
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
   const fetcher = useFetcher<typeof action>();
   const live = useSignalTowerEvents(loaderData.options);
+  const gatus = useGatusStatus(loaderData.gatus, live.state);
   const revalidator = useRevalidator();
 
   // Server was offline on page load and is back: load the options now.
@@ -133,7 +244,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const connection = CONNECTION[live.connection];
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-12">
+    // One shared blink clock, so the tower and the status indicator blink in sync.
+    <main className="blink-clock mx-auto max-w-xl px-4 py-12">
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-xl font-semibold">Signalampel</h1>
         <div className="flex items-center gap-3 text-sm text-base-content/60">
@@ -144,6 +256,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </span>
         </div>
       </header>
+
+      {gatus?.enabled && <StatusPages status={gatus} colors={colors} />}
 
       {error && (
         <div role="alert" className="alert alert-error alert-soft mb-6">
