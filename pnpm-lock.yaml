@@ -21,8 +21,8 @@ importers:
         specifier: ^5.8.3
         version: 5.8.3
       isbot:
-        specifier: ^5.1.36
-        version: 5.2.4
+        specifier: ^5.2.5
+        version: 5.2.5
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
@@ -717,8 +717,8 @@ packages:
   is-promise@4.0.0:
     resolution: {integrity: sha512-hvpoI6korhJMnej285dSg6nu1+e6uxs7zG3BYAm5byqDsgJNWwxzM6z6iZiAgQR4TJ30JmBTOwqZUw3WlyH3AQ==}
 
-  isbot@5.2.4:
-    resolution: {integrity: sha512-qFPSy82nnxEUrHdKpIQPVpYwsGJqL/+VGWYVYP5c8XMOyRRPDVb1C5ZMwmKs3nB4Evsw/ux0WqHBkf2UUawC1A==}
+  isbot@5.2.5:
+    resolution: {integrity: sha512-gspMa/NLiRYqjwiqbvtnUdqNTkeERrELY3L8ZmVmpqiX0k28zyu9mrMYNNQACbhUhIVaD4kVlTmoCIb0/9FUFA==}
     engines: {node: '>=18'}
 
   jiti@2.7.0:
@@ -1336,7 +1336,7 @@ snapshots:
       dedent: 1.7.2
       es-module-lexer: 2.3.2
       exit-hook: 5.1.0
-      isbot: 5.2.4
+      isbot: 5.2.5
       jsesc: 3.1.0
       lodash: 4.18.1
       p-map: 7.1.1
@@ -1831,7 +1831,7 @@ snapshots:
 
   is-promise@4.0.0: {}
 
-  isbot@5.2.4: {}
+  isbot@5.2.5: {}
 
   jiti@2.7.0: {}
 
